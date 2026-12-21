@@ -1,0 +1,33 @@
+name: VoipPBX Push Relay
+slug: voippbx_push_relay
+version: 1.0.0
+description: Stateless VoipPBX APNs and FCM push relay
+startup: services
+boot: auto
+arch: [aarch64, amd64]
+ports:
+  8080/tcp: null
+options:
+  relay_token_key: ""
+  relay_previous_token_key: ""
+  enroll_app_key: ""
+  enroll_bundle_ids: "com.voippbx.voippbx"
+  trust_cloudflare_ip: false
+  trust_cloudflare_proxy_cidrs: ""
+  dry_run_mode: true
+  apns_key_id: ""
+  apns_team_id: ""
+  apns_key_base64: ""
+  fcm_service_account_base64: ""
+schema:
+  relay_token_key: password
+  relay_previous_token_key: password?
+  enroll_app_key: password?
+  enroll_bundle_ids: str?
+  trust_cloudflare_ip: bool
+  trust_cloudflare_proxy_cidrs: str?
+  dry_run_mode: bool
+  apns_key_id: str?
+  apns_team_id: str?
+  apns_key_base64: password?
+  fcm_service_account_base64: password?

@@ -1,0 +1,55 @@
+# Unified self-hosted Docker Compose for the VoipPBX Companion Suite.
+# Enable only the services you need with --profile:
+#   --profile bridge  (Option 2: LAN webhook / SIP watcher)
+#   --profile relay   (Self-hosted APNs/FCM push relay)
+#   --profile proxy   (Option 3: Self-hosted multi-tenant SIP push proxy)
+
+services:
+  voippbx-bridge:
+    profiles: [bridge]
+    build: ./push_bridge
+    restart: unless-stopped
+    env_file: ./push_bridge/.env
+    ports: ["${BRIDGE_BIND_IP:-127.0.0.1}:8081:8081"]
+    volumes:
+      - ./push_bridge/config.json:/etc/voippbx-bridge/config.json:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    cpus: 1
+    mem_limit: 256m
+    pids_limit: 128
+
+  push-relay:
+    profiles: [relay]
+    build: ./push_relay
+    restart: unless-stopped
+    env_file: ./push_relay/.env
+    ports: ["127.0.0.1:${RELAY_HOST_PORT:-8080}:8080"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    cpus: 2
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 128
+    ulimits:
+      nofile: 16384
+    stop_grace_period: 20s
+
+  sip-push-proxy:
+    profiles: [proxy]
+    build: ./sip_push_proxy
+    restart: unless-stopped
+    env_file: ./sip_push_proxy/.env
+    ports: ["127.0.0.1:${PROXY_HOST_PORT:-8082}:8082"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    cpus: 2
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 256
+    ulimits:
+      nofile: 16384
+    stop_grace_period: 20s

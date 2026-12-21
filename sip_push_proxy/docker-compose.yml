@@ -1,0 +1,21 @@
+services:
+  sip-push-proxy:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    ports: ["127.0.0.1:${PROXY_HOST_PORT:-8082}:8082"]
+    volumes:
+      - proxy_data:/data
+    cpus: 2
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 256
+    ulimits:
+      nofile: 16384
+    stop_grace_period: 20s
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  proxy_data:

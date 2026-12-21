@@ -1,0 +1,8 @@
+{$RELAY_DOMAIN} {
+  log {
+    output discard
+  }
+  reverse_proxy push-relay:8080 {
+    header_up X-Real-IP {remote_host}
+  }
+}

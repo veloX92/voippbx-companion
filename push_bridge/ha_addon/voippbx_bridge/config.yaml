@@ -1,0 +1,30 @@
+name: VoipPBX Bridge
+slug: voippbx_bridge
+version: 1.0.0
+description: LAN SIP watcher and push relay bridge
+startup: services
+boot: auto
+arch: [aarch64, amd64]
+map: ["homeassistant_config:ro"]
+ports:
+  8081/tcp: null
+options:
+  relay_url: ""
+  account_id: ""
+  route_token: ""
+  wake_secret: ""
+  alert_route_token: ""
+  alert_wake_secret: ""
+  bridge_secret: ""
+  max_auth_failures: 2
+  wake_hold_seconds: 15
+schema:
+  relay_url: str
+  account_id: str?
+  route_token: password?
+  wake_secret: password?
+  alert_route_token: password?
+  alert_wake_secret: password?
+  bridge_secret: password?
+  max_auth_failures: int(1,10)
+  wake_hold_seconds: int(1,25)

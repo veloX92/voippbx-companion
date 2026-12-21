@@ -1,0 +1,8 @@
+services:
+  voippbx-bridge:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes: ["./config.json:/config/config.json:ro"]
+    environment: {BRIDGE_CONFIG: /config/config.json}
+    ports: ["${BRIDGE_BIND_IP:-127.0.0.1}:8081:8081"]

@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Send a PBX wake event directly to the VoipPBX Push Relay or to a LAN bridge.
+
+Uses only the Python 3 standard library.
+Configuration file: /etc/voippbx-wake.json (mode 600, owned by asterisk).
+
+Direct-to-relay config (no Docker / push_bridge required):
+{
+  "relayUrl": "https://relay.example.com",
+  "sendCallerMetadata": false,
+  "accounts": {
+    "office": {
+      "routeToken": "vpbx_rt_...",
+      "wakeSecret": "...",
+      "alertRouteToken": "vpbx_rt_...",
+      "alertWakeSecret": "..."
+    }
+  }
+}
+
+Legacy LAN bridge config (still supported):
+{
+  "bridgeUrl": "http://192.0.2.20:8081",
+  "bridgeSecret": "replace-with-lan-hook-secret"
+}
+"""
+import hashlib
+import hmac
+import json
+from pathlib import Path
+import sys
+import time
+import urllib.request
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def agi_environment():
+    variables = {}
+    for line in sys.stdin:
+        if not line.strip():
+            break
+        key, _, value = line.partition(":")
+        variables[key] = value.strip()
+    return variables
+
+
+def send_direct(config, account, event, call, number, name):
+    route = config.get("accounts", {}).get(account, config)
+    use_alert = (
+        event in ("cancel_call", "mwi", "alert")
+        and route.get("alertRouteToken")
+        and route.get("alertWakeSecret")
+    )
+    route_token = route["alertRouteToken"] if use_alert else route["routeToken"]
+    wake_secret = route["alertWakeSecret"] if use_alert else route["wakeSecret"]
+
+    payload = {
+        "routeToken": route_token,
+        "event": event,
+        "callId": call,
+        "accountId": account,
+    }
+    if config.get("sendCallerMetadata") is True:
+        if number:
+            payload["callerNumber"] = number
+        if name:
+            payload["callerName"] = name
+
+    body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    timestamp = str(int(time.time()))
+    signature = hmac.new(
+        wake_secret.encode("utf-8"),
+        timestamp.encode("utf-8") + b"." + body,
+        hashlib.sha256,
+    ).hexdigest()
+
+    request = urllib.request.Request(
+        config["relayUrl"].rstrip("/") + "/v1/wake",
+        data=body,
+        headers={
+            "Content-Type": "application/json",
+            "X-VoipPBX-Timestamp": timestamp,
+            "X-VoipPBX-Signature": signature,
+        },
+    )
+    with urllib.request.build_opener(NoRedirect()).open(request, timeout=3) as reply:
+        return 0 if reply.status == 200 else 1
+
+
+def send_bridge(config, account, event, call, number, name):
+    payload = {"accountId": account, "event": event, "callId": call}
+    if config.get("sendCallerMetadata") is True:
+        payload["callerNumber"] = number
+        payload["callerName"] = name
+    request = urllib.request.Request(
+        config["bridgeUrl"].rstrip("/") + "/hook/incoming",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "X-Bridge-Secret": config["bridgeSecret"],
+        },
+    )
+    with urllib.request.build_opener(NoRedirect()).open(request, timeout=2) as reply:
+        return 0 if reply.status == 204 else 1
+
+
+def main():
+    if Path(sys.argv[0]).name.endswith(".agi"):
+        env = agi_environment()
+        account = sys.argv[1]
+        event = sys.argv[2] if len(sys.argv) > 2 else "incoming_call"
+        call = env.get("agi_uniqueid", "")
+        number, name = env.get("agi_callerid", ""), env.get("agi_calleridname", "")
+    else:
+        account, event, call, number, name = sys.argv[1:6]
+    with open("/etc/voippbx-wake.json", encoding="utf-8") as file:
+        config = json.load(file)
+    if config.get("relayUrl"):
+        return send_direct(config, account, event, call, number, name)
+    return send_bridge(config, account, event, call, number, name)
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (OSError, ValueError, KeyError, IndexError):
+        sys.exit("VoipPBX wake failed")

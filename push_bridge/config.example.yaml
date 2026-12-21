@@ -1,0 +1,24 @@
+{
+  "relayUrl": "https://push.example.com",
+  "listenAddr": ":8081",
+  "bridgeSecret": "replace-with-a-random-lan-hook-secret",
+  "routes": {
+    "desk": {
+      "routeToken": "vpbx_rt_replace",
+      "wakeSecret": "replace",
+      "alertRouteToken": "",
+      "alertWakeSecret": ""
+    }
+  },
+  "sip": [
+    {
+      "accountId": "desk",
+      "address": "pbx.example.com:5061",
+      "domain": "pbx.example.com",
+      "transport": "tls",
+      "username": "101",
+      "authUsername": "101",
+      "password": "replace"
+    }
+  ]
+}
