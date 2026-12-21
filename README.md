@@ -22,12 +22,12 @@ Pick the first one that matches your setup:
    Android can keep a direct connection open in the background inside the VoipPBX app. *(If your phone's battery saver kills background calls, pick Option 1, 2, or 3 below.)*
 
 2. **You manage your own PBX** *(Asterisk, FreePBX, FreeSWITCH/FusionPBX, Kamailio, OpenSIPS)* → **Pick Option 1: PBX Wake Script**
-   - **What it does:** Your PBX runs a tiny script right before ringing your extension, sending a wake alert to your phone.
+   - **What it does:** Your PBX runs a small script right before ringing your extension, sending a signed wake request to the VoipPBX push relay so Apple/Google can wake your phone.
    - **No Docker or extra server required.**
-   - **Your SIP password never leaves your PBX.**
+   - **Your SIP password and call audio never leave your PBX.**
 
 3. **You use a hosted SIP provider (can't edit the PBX), but you have Docker or Home Assistant at home/office** → **Pick Option 2: Self-Hosted Bridge (`push_bridge`)**
-   - **What it does:** A lightweight container runs on your own network, watches for incoming calls on your line, and sends the wake alert.
+   - **What it does:** A lightweight container runs on your own network, watches for incoming calls on your line, and sends a signed wake request to the VoipPBX push relay.
    - **No PBX changes required.**
    - **Your SIP password stays strictly on your own machine/LAN.**
 
@@ -36,9 +36,9 @@ Pick the first one that matches your setup:
    - **Zero PBX setup.** You can either opt in inside the VoipPBX app or **self-host this exact proxy yourself** using Docker below.
    - **How credentials are protected:** After the first successful registration, your plaintext SIP password is scrubbed from memory and replaced with a realm-scoped SIP digest hash (`HA1`). It runs in RAM-only mode by default, never carries call audio, auto-expires after 7 days of inactivity, and can be deleted in one tap from the app.
 
-5. **You want to run 100% of the infrastructure yourself (including your own Apple & Google push keys)** → **Self-Host the Push Relay (`push_relay`)**
-   - **What it does:** Receives wake requests from Option 1, 2, or 3 and delivers them directly to Apple APNs and Google Firebase FCM.
-   - **Best for:** Companies or advanced self-hosters who don't want to use any third-party relay at all.
+5. **You are compiling your own custom build of the app** → **Self-Host the Push Relay (`push_relay`)**
+   - **What it does:** Receives wake requests from Option 1, 2, or 3 and delivers them directly to Apple APNs and Google Firebase FCM using your own Apple Developer and Firebase keys.
+   - **Note:** Because Apple and Google tie push keys to the app publisher's bundle ID, users of the official App Store / Google Play app use the hosted VoipPBX push relay (configured automatically in **Settings → Push Setup**). The relay only forwards wake signals (encrypted route token + call/account ID) — never SIP passwords, call audio, or caller ID by default.
 
 ---
 
