@@ -82,6 +82,7 @@ def send_direct(config, account, event, call, number, name):
         config["relayUrl"].rstrip("/") + "/v1/wake",
         data=body,
         headers={
+            "User-Agent": "VoipPBX-Wake/1.0",
             "Content-Type": "application/json",
             "X-VoipPBX-Timestamp": timestamp,
             "X-VoipPBX-Signature": signature,
@@ -100,6 +101,7 @@ def send_bridge(config, account, event, call, number, name):
         config["bridgeUrl"].rstrip("/") + "/hook/incoming",
         data=json.dumps(payload).encode("utf-8"),
         headers={
+            "User-Agent": "VoipPBX-Wake/1.0",
             "Content-Type": "application/json",
             "X-Bridge-Secret": config["bridgeSecret"],
         },
